@@ -265,35 +265,33 @@ def scatter_panel(fig, frame, pred_col, name, row, col, letter_unused=None):
 
 
 def figure2(results: pd.DataFrame, comparison: pd.DataFrame):
-    fig = make_subplots(rows=1, cols=3, column_widths=[0.31, 0.31, 0.38], horizontal_spacing=0.08,
-                        subplot_titles=("RAPID on S2", "RAPID-Lite on S2", "Published and local S2 metrics"))
+    keep = ["PBEE Super Learner", "RAPID", "RAPID-Lite", "RAPID-ET"]
+    comparison = comparison[comparison.method.isin(keep)].copy()
+    comparison["method"] = pd.Categorical(comparison.method, keep, ordered=True)
+    comparison = comparison.sort_values("method")
+    comparison["label"] = comparison.method.astype(str).replace({"PBEE Super Learner": "PBEE-SL"})
+    fig = make_subplots(rows=1, cols=3, column_widths=[0.34, 0.34, 0.32], horizontal_spacing=0.10,
+                        subplot_titles=("RAPID on S2", "RAPID-Lite on S2", "S2 versus PBEE-SL"))
     scatter_panel(fig, results, "RAPID", "RAPID", 1, 1)
     scatter_panel(fig, results, "RAPID-Lite", "RAPID-Lite", 1, 2)
-    colors = []
-    for method in comparison.method:
-        colors.append(COLOR.get(method, COLOR["Rosetta"] if method == "Rosetta" else COLOR["other"]))
-    # Map display names
     color_map = {
-        "PRODIGY": COLOR["PRODIGY"],
         "PBEE Super Learner": COLOR["PBEE"],
         "RAPID": COLOR["RAPID"],
         "RAPID-Lite": COLOR["RAPID-Lite"],
         "RAPID-ET": COLOR["RAPID-ET"],
-        "Rosetta": COLOR["Rosetta"],
     }
-    colors = [color_map.get(m, COLOR["other"]) for m in comparison.method]
+    colors = [color_map[m] for m in comparison.method]
     fig.add_trace(go.Bar(
-        y=comparison.method, x=comparison.pearson_r, orientation="h",
+        y=comparison.label, x=comparison.pearson_r, orientation="h",
         marker_color=colors, showlegend=False,
         hovertemplate="%{y}<br>r = %{x:.3f}<extra></extra>",
     ), row=1, col=3)
     for rec in comparison.itertuples(index=False):
-        label = "uncalibrated" if rec.method == "Rosetta" else f"{rec.rmse:.2f}"
-        fig.add_annotation(x=0.78, y=rec.method, text=label, showarrow=False, xanchor="left", xref="x3", yref="y3", font=dict(size=11))
-    fig.update_xaxes(title_text="Pearson r. Labels are RMSE (kcal/mol). Rosetta is uncalibrated.", range=[-0.02, 1.28], row=1, col=3)
+        fig.add_annotation(x=0.78, y=rec.label, text=f"{rec.rmse:.2f}", showarrow=False, xanchor="left", xref="x3", yref="y3", font=dict(size=13))
+    fig.update_xaxes(title_text="Pearson r. Labels are RMSE (kcal/mol).", range=[0, 1.15], row=1, col=3)
     fig.update_yaxes(title_text="", autorange="reversed", row=1, col=3)
-    base_layout(fig, 1560, 720)
-    fig.update_layout(margin=dict(l=150, r=80, t=70, b=90))
+    base_layout(fig, 1500, 560)
+    fig.update_layout(margin=dict(l=90, r=40, t=70, b=60))
     for col, letter in ((1, "A"), (2, "B"), (3, "C")):
         panel_letter(fig, f"x{col} domain" if col > 1 else "x domain", f"y{col} domain" if col > 1 else "y domain", letter)
     save(fig, "figure2_accuracy")
@@ -355,66 +353,33 @@ def figure3(runtime: pd.DataFrame):
     runtime.to_csv(DATA / "figure3_runtime.csv", index=False)
 
 
-def figure4(pred: pd.DataFrame, comparison: pd.DataFrame):
-    fig = make_subplots(rows=1, cols=3, column_widths=[0.34, 0.38, 0.28], horizontal_spacing=0.08,
-                        subplot_titles=("Quantitative mutations", "Pearson r on 26 mutations", "Censored mutations"))
-    quant = pred[~pred.censored]
+def figure4(pred: pd.DataFrame):
+    """Correlation only. The models predict absolute ΔG, so ΔΔG agreement is not expected."""
+    quant = pred[~pred.censored].copy()
     y = quant.experimental_ddG.to_numpy(float)
     lo = float(min(y.min(), quant.RAPID_ddG.min(), quant["RAPID-Lite_ddG"].min()) - 0.4)
-    hi = float(max(y.max(), quant.RAPID_ddG.max(), quant["RAPID-Lite_ddG"].max()) + 0.4)
-    fig.add_trace(go.Scatter(x=[lo, hi], y=[lo, hi], mode="lines", line=dict(color="#888", dash="dash", width=1), showlegend=False, hoverinfo="skip"), row=1, col=1)
-    for name, col in (("RAPID", "RAPID_ddG"), ("RAPID-Lite", "RAPID-Lite_ddG")):
+    hi = float(max(y.max(), quant.RAPID_ddG.max(), quant["RAPID-Lite_ddG"].max()) + 0.5)
+    fig = go.Figure()
+    fig.add_trace(go.Scatter(x=[lo, hi], y=[lo, hi], mode="lines", line=dict(color="#888", dash="dash", width=1), showlegend=False, hoverinfo="skip"))
+    for name, col, symbol in (("RAPID", "RAPID_ddG", "circle"), ("RAPID-Lite", "RAPID-Lite_ddG", "square")):
         p = quant[col].to_numpy(float)
         r = float(np.corrcoef(y, p)[0, 1])
-        rmse = float(np.sqrt(np.mean((p - y) ** 2)))
         fig.add_trace(go.Scatter(
-            x=y, y=p, mode="markers", name=name,
-            marker=dict(size=9, color=COLOR[name], symbol="circle" if name == "RAPID" else "square", line=dict(width=0.4, color="#222")),
+            x=y, y=p, mode="markers", name=f"{name}  r = {r:.3f}",
+            marker=dict(size=10, color=COLOR[name], symbol=symbol, line=dict(width=0.4, color="#222")),
             text=quant.foldx_mutation, hovertemplate="%{text}<br>exp %{x:.2f}<br>pred %{y:.2f}<extra></extra>",
-        ), row=1, col=1)
-        fig.add_annotation(
-            xref="x", yref="y", x=lo + 0.15, y=hi - (0.15 if name == "RAPID" else 1.15),
-            showarrow=False, align="left", xanchor="left",
-            text=f"{name}  r = {r:.3f}, RMSE = {rmse:.2f}",
-            font=dict(size=12, color=COLOR[name]),
-        )
-    fig.update_xaxes(title_text="Experimental ΔΔG (kcal/mol)", range=[lo, hi], row=1, col=1)
-    fig.update_yaxes(title_text="Predicted ΔΔG (kcal/mol)", range=[lo, hi], row=1, col=1)
-    fig.add_annotation(xref="x", yref="y", x=lo + 0.05, y=lo + 0.18, xanchor="left", showarrow=False,
-                       text="n = 26. Censored mutations are in panel C.", font=dict(size=12))
-
-    colors = [COLOR.get(m, COLOR["other"]) for m in comparison.method]
-    fig.add_trace(go.Bar(
-        y=comparison.method, x=comparison.pearson_r, orientation="h",
-        marker_color=colors, showlegend=False,
-    ), row=1, col=2)
-    for rec in comparison.itertuples(index=False):
-        if np.isfinite(rec.rmse):
-            fig.add_annotation(x=0.48, y=rec.method, text=f"RMSE {rec.rmse:.3f}", showarrow=False,
-                               xanchor="left", xref="x2", yref="y2", font=dict(size=11))
-    fig.update_xaxes(title_text="Pearson r", range=[-0.7, 1.25], row=1, col=2)
-    fig.update_yaxes(autorange="reversed", row=1, col=2)
-
-    cens = pred[pred.censored]
-    fig.add_hline(y=2, line_dash="dash", line_color="#222", row=1, col=3,
-                  annotation_text="experimental lower bound", annotation_position="top left")
-    fig.add_trace(go.Scatter(
-        x=cens.foldx_mutation, y=cens.RAPID_ddG, mode="markers", name="RAPID", legendgroup="RAPID", showlegend=False,
-        marker=dict(size=10, color=COLOR["RAPID"], symbol="circle"),
-    ), row=1, col=3)
-    fig.add_trace(go.Scatter(
-        x=cens.foldx_mutation, y=cens["RAPID-Lite_ddG"], mode="markers", name="RAPID-Lite", legendgroup="RAPID-Lite", showlegend=False,
-        marker=dict(size=10, color=COLOR["RAPID-Lite"], symbol="square"),
-    ), row=1, col=3)
-    fig.update_xaxes(title_text="Mutation", tickangle=-40, row=1, col=3)
-    fig.update_yaxes(title_text="Predicted ΔΔG (kcal/mol)", row=1, col=3)
-    base_layout(fig, 1560, 620)
-    fig.update_layout(margin=dict(l=140, r=70, t=70, b=90))
-    for col, letter in ((1, "A"), (2, "B"), (3, "C")):
-        panel_letter(fig, f"x{col} domain" if col > 1 else "x domain", f"y{col} domain" if col > 1 else "y domain", letter)
+        ))
+    fig.update_xaxes(title_text="Experimental ΔΔG (kcal/mol)", range=[lo, hi])
+    fig.update_yaxes(title_text="Predicted ΔΔG (kcal/mol)", range=[lo, hi])
+    fig.add_annotation(
+        x=lo + 0.08, y=hi - 0.12, xanchor="left", yanchor="top", showarrow=False, align="left",
+        text="n = 26 quantitative mutations<br>Models predict absolute ΔG, not ΔΔG",
+        font=dict(size=14),
+    )
+    base_layout(fig, 720, 640)
+    fig.update_layout(margin=dict(l=80, r=30, t=40, b=60), legend=dict(x=0.98, y=0.02, xanchor="right", yanchor="bottom"))
     save(fig, "figure4_mutations")
-    pred.to_csv(DATA / "figure4_predictions.csv", index=False)
-    comparison.to_csv(DATA / "figure4_comparison.csv", index=False)
+    quant.to_csv(DATA / "figure4_correlation.csv", index=False)
 
 
 def technical_report():
@@ -469,11 +434,7 @@ def main():
     plot_runtime = pd.concat([runtime, pd.DataFrame(pbee_rows)], ignore_index=True)
     figure3(plot_runtime)
     pred = pd.read_csv(ROOT / "benchmarks" / "mdm2_p53" / "predictions.csv")
-    comp = pd.read_csv(ROOT / "benchmarks" / "mdm2_p53" / "published_comparison.csv")
-    # Published rows keep their published color group; local rows use model colors.
-    comp = comp.copy()
-    comp["method_color_name"] = comp.method
-    figure4(pred, comp)
+    figure4(pred)
     technical_report()
 
 

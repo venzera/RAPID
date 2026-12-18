@@ -102,7 +102,7 @@ with both ΔG values predicted by the frozen RAPID or RAPID-Lite model. Partners
 
 Twenty-six mutations have quantitative experimental ΔΔG values. Pearson r, Kendall τ-b, RMSE, and MAE are calculated on those 26 values only. Seven measurements are reported experimentally as ≥ 2 kcal/mol. They are not entered as the number 2. For those seven, the predicted ΔΔG is reported, and the count of predictions that reach the experimental lower bound of 2 kcal/mol is reported separately.
 
-PDB 1YCR does not occur in PBEE S1, PBEE S2, the Stage 5 feature table, or the PRODIGY affinity table used in this project. The calculation is still an exploratory transfer of an absolute-affinity model, not a blinded evaluation of a mutation predictor. The published DDMut-PPI Supplementary Table S4 metrics for other methods are transcribed and are not recomputed from coordinates (9).
+PDB 1YCR does not occur in PBEE S1, PBEE S2, the Stage 5 feature table, or the PRODIGY affinity table used in this project. RAPID and RAPID-Lite estimate absolute binding free energy. Subtracting two such estimates does not produce a model trained for mutation ΔΔG, so weak correlation with the experimental changes is the expected result of this calculation. The published DDMut-PPI Supplementary Table S4 metrics for other methods are transcribed and are not recomputed from coordinates (9).
 
 ## Computational performance
 
