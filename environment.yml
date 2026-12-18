@@ -16,6 +16,3 @@ dependencies:
       - freesasa==2.2.1
       - prodigy-prot==2.5.1
       - voronotalt==1.1.479
-      - plotly==7.2.0
-      - kaleido==1.5.2
-      - pypdf==7.4.1

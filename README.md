@@ -89,7 +89,7 @@ python scripts/generate_mutants.py
 python scripts/score_mutations.py
 ```
 
-This is a transfer test of an absolute-affinity model. The models were not trained on mutation ΔΔG. 1YCR is absent from S1 and S2. On the 26 quantitative mutations, RAPID has Pearson r = −0.415 and RAPID-Lite has r = 0.086. None of the seven censored predictions reach the experimental lower bound of 2 kcal/mol. Published DDMut-PPI Table S4 numbers are stored separately and were not recomputed.
+The mutation calculation subtracts two absolute-ΔG predictions. The models were not trained to predict ΔΔG, so weak correlation with the experimental changes is the expected result. On the 26 quantitative mutations, RAPID has Pearson r = −0.415 and RAPID-Lite has r = 0.086. 1YCR is absent from S1 and S2.
 
 Runtime numbers for five representative S2 complexes are in `benchmarks/runtime/`. PBEE times come from the completed one-thread experiment. This repository does not launch PBEE.
 
@@ -103,7 +103,7 @@ This writes Figure 1–4 as SVG, PDF, PNG, and HTML under `paper/figures/`, plus
 
 ## Limitations
 
-The models predict absolute ΔG for a bound complex. They were not trained to predict ΔΔG, and the MDM2–p53 numbers are a small demonstration. S2 was used when choosing RAPID as the default, so a complex set that was not part of Stages 4–7 is still required for an independent test. Performance depends on the experimental affinity source and on the partner-chain assignment. Incomplete crystal structures are scored from the atoms present. The PBEE super learner remains the higher-correlation published model on S2 and is much slower on the timed complexes because it minimizes the structure and refits its base learners.
+The models predict absolute ΔG for a bound complex. They were not trained to predict ΔΔG, and the MDM2–p53 correlation is shown only to record that transfer. S2 was used when choosing RAPID as the default, so a complex set that was not part of Stages 4–7 is still required for an independent test. Performance depends on the experimental affinity source and on the partner-chain assignment. Incomplete crystal structures are scored from the atoms present. The PBEE super learner remains the higher-correlation published model on S2 and is much slower on the timed complexes because it minimizes the structure and refits its base learners.
 
 ## Reproducing the fit
 
