@@ -17,10 +17,12 @@ RAPID predicts **protein–protein binding free energy (ΔG)** from a bound PDB 
 
 ![MDM2 and p53 in 1YCR form 52 residue contacts within 5.5 Å. RAPID predicts a binding ΔG of −9.64 kcal/mol. The ITC reference is −9.33 kcal/mol.](assets/workflow.png)
 
+
+**Experimental reference for MDM2-p53.** [Li et al. (2010), Table 1](https://doi.org/10.1074/jbc.M110.116814) measured a dissociation constant of **144 ± 5 nM** at 25 °C by isothermal titration calorimetry (ITC). Using ΔG° = RT ln(Kd / 1 M) at 298.15 K gives **−9.33 kcal/mol**.
+
 <details>
 <summary><strong>How RAPID reads the interface and where the ITC reference comes from</strong></summary>
 
-**Experimental reference.** [Li et al. (2010), Table 1](https://doi.org/10.1074/jbc.M110.116814) measured a dissociation constant of **144 ± 5 nM** at 25 °C by isothermal titration calorimetry (ITC). Using ΔG° = RT ln(Kd / 1 M) at 298.15 K gives **−9.33 kcal/mol**.
 
 The experiment used MDM2(25–109) and an end-capped p53(15–29) peptide. The [1YCR](https://www.rcsb.org/structure/1YCR) coordinates scored by RAPID contain MDM2(25–109) and p53(17–29). The two extra p53 residues and terminal modifications make this an approximate comparison.
 
