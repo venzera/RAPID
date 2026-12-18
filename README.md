@@ -15,10 +15,14 @@
 
 RAPID predicts **protein–protein binding free energy (ΔG)** from a bound PDB structure and two groups of chains. All three pretrained models run on CPU without energy minimization or a separate weight download.
 
-![MDM2 and p53 in 1YCR form 52 residue contacts within 5.5 Å. RAPID combines contact, surface and Voronoi descriptors to predict a binding free energy of −9.64 kcal/mol.](assets/workflow.png)
+![MDM2 and p53 in 1YCR form 52 residue contacts within 5.5 Å. RAPID predicts a binding ΔG of −9.64 kcal/mol. The ITC reference is −9.33 kcal/mol.](assets/workflow.png)
 
 <details>
-<summary><strong>How RAPID reads the interface</strong></summary>
+<summary><strong>How RAPID reads the interface and where the ITC reference comes from</strong></summary>
+
+**Experimental reference.** [Li et al. (2010), Table 1](https://doi.org/10.1074/jbc.M110.116814) measured a dissociation constant of **144 ± 5 nM** at 25 °C by isothermal titration calorimetry (ITC). Using ΔG° = RT ln(Kd / 1 M) at 298.15 K gives **−9.33 kcal/mol**.
+
+The experiment used MDM2(25–109) and an end-capped p53(15–29) peptide. The [1YCR](https://www.rcsb.org/structure/1YCR) coordinates scored by RAPID contain MDM2(25–109) and p53(17–29). The two extra p53 residues and terminal modifications make this an approximate comparison.
 
 | Measurement | Definition |
 |:---|:---|
@@ -27,7 +31,7 @@ RAPID predicts **protein–protein binding free energy (ΔG)** from a bound PDB 
 | Contact area | Use Voronota-LT with a 1.4 Å probe to measure atomic contact areas across partners. |
 | Packing | Combine contact counts, areas and the distribution of contacts across residues. |
 
-The diagram shows the default model on [1YCR](https://www.rcsb.org/structure/1YCR). Each node represents a residue and each edge a contact. The three values shown are examples of interface measurements. [Model metadata](models/metadata.json) lists the exact feature vectors.
+Each node represents a residue and each edge a contact. The diagram shows three of the interface measurements. [Model metadata](models/metadata.json) lists the exact feature vectors.
 
 </details>
 
