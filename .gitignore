@@ -12,3 +12,6 @@ data/raw/
 data/prepared/
 *.pdb
 !benchmarks/mdm2_p53/1YCR_Repair.pdb
+
+# Local manuscript and figure exports
+/paper/

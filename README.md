@@ -1,110 +1,158 @@
-# RAPID
+<h1 align="center">RAPID</h1>
 
-RAPID predicts the binding free energy of a protein–protein complex from a coordinate file. The default model is a CatBoost regressor trained on 427 PBEE S1 complexes. It reads heavy-atom geometry only. It does not relax the structure and it does not call Rosetta, FoldX, or a protein language model.
+<p align="center">
+  <strong>Rapid Assessment of Protein Interactions from Descriptors</strong>
+</p>
 
-Three models are included:
+<p align="center">
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#python">Python</a> ·
+  <a href="#batch-scoring">Batch scoring</a> ·
+  <a href="#benchmarks">Benchmarks</a> ·
+  <a href="#runtime">Runtime</a> ·
+  <a href="#references">References</a>
+</p>
 
-| Model | Key | Algorithm | Descriptors | S1 CV Pearson | S1 CV RMSE | S2 Pearson | S2 RMSE |
-|---|---|---|---:|---:|---:|---:|---:|
-| RAPID | `rapid` | CatBoost | 29, including Voronoi areas | 0.551 | 2.26 | 0.632 | 2.03 |
-| RAPID-Lite | `rapid-lite` | CatBoost | 15, no Voronoi tessellation | 0.541 | 2.28 | 0.619 | 2.08 |
-| RAPID-ET | `rapid-et` | Extra trees | 120, RAPID plus distance groups | 0.595 | 2.19 | 0.581 | 2.15 |
+RAPID predicts **protein–protein binding free energy (ΔG)** from a bound PDB structure and two groups of chains. All three pretrained models run on CPU without energy minimization or a separate weight download.
 
-S1 values are pooled out-of-fold predictions. S2 values are the published PBEE validation set of 105 complexes, scored after the models were fit on S1 only. S2 was inspected during development, so it is not an untouched external test. RAPID is the default because it had the higher S2 correlation. RAPID-ET had the higher S1 correlation. Units are kcal/mol. RMSE is in kcal/mol.
+![MDM2 and p53 in 1YCR form 52 residue contacts within 5.5 Å. RAPID combines contact, surface and Voronoi descriptors to predict a binding free energy of −9.64 kcal/mol.](assets/workflow.png)
 
-On this S2 set the published PBEE super learner is Pearson 0.68 and RMSE 1.98 kcal/mol in Figure 3 of Chaves et al., *J. Chem. Inf. Model.* 2025 (the article text also quotes 0.70). RAPID is the faster model on the complexes timed here. The comparison table is in `paper/tables/`.
+<details>
+<summary><strong>How RAPID reads the interface</strong></summary>
 
-## Installation
+| Measurement | Definition |
+|:---|:---|
+| Residue contacts | Count each cross-partner residue pair once if any two heavy atoms are within 5.5 Å. |
+| Non-interacting surface (NIS) | Use PRODIGY and FreeSASA to calculate the apolar and charged fractions of exposed residues. |
+| Contact area | Use Voronota-LT with a 1.4 Å probe to measure atomic contact areas across partners. |
+| Packing | Combine contact counts, areas and the distribution of contacts across residues. |
 
-The descriptor code needs Python 3.10 or newer, CatBoost, scikit-learn, Biotite, Biopython, FreeSASA, and PRODIGY. RAPID and RAPID-ET also need Voronota-LT (`voronotalt`). RAPID-Lite does not import it.
+The diagram shows the default model on [1YCR](https://www.rcsb.org/structure/1YCR). Each node represents a residue and each edge a contact. The three values shown are examples of interface measurements. [Model metadata](models/metadata.json) lists the exact feature vectors.
+
+</details>
+
+## Quick start
+
+The [Conda environment](environment.yml) includes all three models’ dependencies.
 
 ```bash
+git clone https://github.com/venzera/RAPID.git
+cd RAPID
 conda env create -f environment.yml
 conda activate rapid
-pip install -e .
+python -m pip install -e .
 ```
 
-The models in `models/` are loaded from the repository tree or from the directory in `RAPID_MODELS`. They were fit on S1 with the Stage 7 hyperparameters. They are not retrained at scoring time.
-
-## Command line
+Try the included [MDM2–p53 complex](benchmarks/mdm2_p53/1YCR_Repair.pdb) (PDB **1YCR**). Chain A is MDM2 and chain B is the p53 peptide.
 
 ```bash
-rapid score \
-    --pdb complex.pdb \
-    --partner1 A \
-    --partner2 B \
-    --model rapid
+rapid score --pdb benchmarks/mdm2_p53/1YCR_Repair.pdb --partner1 A --partner2 B
 ```
 
-Multi-chain partners use commas. A string without a comma is read one character at a time, which matches the PBEE tables (`ABD` is chains A, B, and D).
+Expect **−9.64 kcal/mol** and status `ok`. Use `--model rapid-lite` to skip Voronoi tessellation or `--model rapid-et` to include additional distance features.
+
+<details>
+<summary><strong>Installation with pip, model files and dependencies</strong></summary>
+
+Biotite may report that it inferred element symbols from the atom names in the supplied example.
+
+Use Python 3.10 or later in a fresh environment. FreeSASA may require a C compiler. For RAPID-ET, use the scikit-learn version that serialized the model.
 
 ```bash
-rapid score \
-    --pdb complex.pdb \
-    --partner1 A,B \
-    --partner2 C \
-    --model rapid-lite
+# All three models
+python -m pip install -e '.[full]' 'scikit-learn==1.7.2'
+
+# For RAPID-Lite alone, use this instead
+python -m pip install -e .
 ```
 
-Batch scoring reads a CSV with a structure path and two partner columns. Recognized path names are `pdb`, `path`, `structure`, `prepared_path`, and `pdb_path`.
+The editable install reads the weights from [models/](models/). If you move them, set `RAPID_MODELS` to the directory containing the weights and `metadata.json`. Use only trusted weights because RAPID-ET loads a joblib file.
 
-```bash
-rapid batch \
-    --manifest complexes.csv \
-    --output predictions.csv \
-    --model rapid
-```
-
-Each row reports the complex id, the partner chains, predicted ΔG in kcal/mol, the model name, feature-extraction time, inference time, total time, and a status. A missing chain, a partner with no standard heavy atoms, or an empty interface is returned as an error and does not produce a number. Nonstandard residues are omitted and listed in the status. Missing backbone atoms are reported; the atoms that are present are still used, which is how the training structures were read.
+</details>
 
 ## Python
 
 ```python
 from rapid import predict
 
-result = predict("complex.pdb", partner1="A", partner2="B", model="rapid")
-print(result["delta_g_kcal_mol"], result["status"])
+result = predict("benchmarks/mdm2_p53/1YCR_Repair.pdb", partner1="A", partner2="B")
+if result["status"] == "error":
+    raise ValueError(result["error"])
+
+print(f"{result['delta_g_kcal_mol']:.2f} kcal/mol", result["status"])
 ```
 
-`model` is `rapid`, `rapid-lite`, or `rapid-et`.
+For a multichain partner, pass `partner1="A,B,D"` or use `--partner1 A,B,D` on the command line. RAPID treats those chains as one partner and counts contacts across the two groups. The compact form `ABD` also works.
 
-## What the descriptors are
+## Batch scoring
 
-Residue contacts are heavy-atom pairs within 5.5 Å. NIS percentages come from FreeSASA through the PRODIGY routine. RAPID adds intermolecular Voronoi areas from Voronota-LT (probe 1.4 Å), atomic-area fractions, an area-weighted contact graph, and packing ratios of those counts and areas. RAPID-Lite keeps the contact counts, the unweighted contact graph, and NIS. RAPID-ET adds distance-binned atomic counts, smooth distance weights, aromatic geometry, a polar-contact count, and the mean and spread of short intermolecular distances. Those additions are geometric counts. They are not energies, and FoldX or Rosetta terms are not inputs.
+Save this example as `complexes.csv` in the repository root. Add one row per complex and quote any chain group that contains commas.
 
-The mathematical definitions are in `paper/Methods.md`.
+```csv
+complex_id,pdb,partner1,partner2
+1YCR,benchmarks/mdm2_p53/1YCR_Repair.pdb,A,B
+```
+
+```bash
+rapid batch --manifest complexes.csv --output predictions.csv --model rapid-lite
+```
+
+Check the `status` and `error` columns before using `delta_g_kcal_mol`. A missing chain, overlapping partners or an empty interface yields an error. RAPID skips nonstandard residues and uses the available atoms in incomplete backbones, recording warnings in `status`.
 
 ## Benchmarks
 
-`benchmarks/pbee/S1.csv` and `S2.csv` list the complexes, partners, and experimental affinities. `benchmarks/pbee/results.csv` holds the S2 predictions of the frozen models. `scripts/reproduce_benchmark.py` scores the prepared S2 structures with the installed package and compares them with that file. Agreement is within 10^{-15} kcal/mol except PDB 1TO1, where the released unrounded tessellation keeps one near-zero contact that the archived rounded node count had dropped. RAPID changes by 0.011 kcal/mol on that complex.
+**S1** reports pooled predictions from ten-fold cross-validation on 427 complexes. **S2** reports validation on 105 complexes after fitting each model on all of S1. S2 informed the choice of the default model, so it cannot serve as an independent test.
 
-`scripts/fetch_pdbs.py` downloads structures from RCSB and writes partner-chain PDB files. Those coordinate files are not part of the git repository.
+![Predicted versus experimental binding free energy for RAPID and RAPID-Lite on S2, with a comparison against RAPID-ET and published PBEE-SL and PRODIGY results](assets/accuracy.png)
 
-The MDM2–p53 mutation example is in `benchmarks/mdm2_p53/`. FoldX BuildModel, which is not redistributed, builds one mutant at a time from `1YCR_Repair.pdb`. The script does not run RepairPDB. Generated mutant coordinates stay in `mutants/` and are gitignored.
+| Model key | Model and feature count | S1 *r* | S1 RMSE | S2 *r* | S2 RMSE |
+|:---|:---|---:|---:|---:|---:|
+| **`rapid`** | 29 · CatBoost with Voronoi areas | 0.551 | 2.26 | **0.632** | **2.03** |
+| `rapid-lite` | 15 · CatBoost without Voronoi areas | 0.541 | 2.28 | 0.619 | 2.08 |
+| `rapid-et` | 120 · Extra Trees with additional distance features | **0.595** | **2.19** | 0.581 | 2.15 |
 
-```bash
-export FOLDX_BIN=/path/to/foldx
-export FOLDX_ROTABASE=/path/to/rotabase.txt
-python scripts/generate_mutants.py
-python scripts/score_mutations.py
-```
+*r* is Pearson correlation. RMSE is in kcal/mol. Panel C includes the [published S2 results](benchmarks/pbee/published_comparison.csv) for PBEE Super Learner (PBEE-SL) and PRODIGY from [Chaves et al., Figure 3](https://doi.org/10.1021/acs.jcim.4c01641).
 
-The mutation calculation subtracts two absolute-ΔG predictions. The models were not trained to predict ΔΔG, so weak correlation with the experimental changes is the expected result. On the 26 quantitative mutations, RAPID has Pearson r = −0.415 and RAPID-Lite has r = 0.086. 1YCR is absent from S1 and S2.
+> [!IMPORTANT]
+> RAPID predicts absolute binding ΔG for an existing complex. Avoid using differences between scores to rank mutations. Across [26 measured MDM2–p53 substitutions](benchmarks/mdm2_p53/metrics.csv), predicted and experimental ΔΔG correlated poorly (*r* = −0.415 for RAPID and 0.086 for RAPID-Lite).
 
-Runtime numbers for five representative S2 complexes are in `benchmarks/runtime/`. PBEE times come from the completed one-thread experiment. This repository does not launch PBEE.
+## Runtime
 
-## Figures
+[PBEE](https://github.com/chavesejf/PBEE) requires side-chain and all-atom energy minimization before scoring. RAPID scores the supplied coordinates directly.
 
-```bash
-python scripts/generate_figures.py
-```
+![Single-thread timings across five complexes. Fresh processes took 24–381 seconds for PBEE and 1.6–2.1 seconds for the two RAPID models. Warm median times were 39–365 ms for RAPID and 31–252 ms for RAPID-Lite.](assets/runtime.png)
 
-This writes Figure 1–4 as SVG, PDF, PNG, and HTML under `paper/figures/`, plus `paper/technical_report.html` and `paper/technical_report.pdf`. Source columns are in `paper/figure_data/`.
+**A · Fresh process** includes startup for each method. PBEE shows the median of three runs and each RAPID model shows one run per complex. **B · Warm scoring** shows the median of ten runs with the model loaded, including feature extraction and inference. Both panels use one Apple M3 Pro CPU thread and logarithmic time axes.
 
-## Limitations
+[Timing data](benchmarks/runtime/runtime_summary.csv) · [Hardware and timing protocol](benchmarks/runtime/hardware.json)
 
-The models predict absolute ΔG for a bound complex. They were not trained to predict ΔΔG, and the MDM2–p53 correlation is shown only to record that transfer. S2 was used when choosing RAPID as the default, so a complex set that was not part of Stages 4–7 is still required for an independent test. Performance depends on the experimental affinity source and on the partner-chain assignment. Incomplete crystal structures are scored from the atoms present. The PBEE super learner remains the higher-correlation published model on S2 and is much slower on the timed complexes because it minimizes the structure and refits its base learners.
+<details>
+<summary><strong>Benchmark files and reproducibility</strong></summary>
 
-## Reproducing the fit
+| Data | Files |
+|:---|:---|
+| Complexes, partners and experimental affinities | [S1](benchmarks/pbee/S1.csv) · [S2](benchmarks/pbee/S2.csv) |
+| Predictions and metrics | [S2 predictions](benchmarks/pbee/results.csv) · [CLI results](benchmarks/pbee/cli_s2_predictions.csv) · [S1 and S2 metrics](benchmarks/pbee/s1_s2_metrics.csv) |
+| Comparisons | [Published methods](benchmarks/pbee/published_comparison.csv) |
+| Runtime | [Hardware and protocol](benchmarks/runtime/hardware.json) · [Individual runs](benchmarks/runtime/runtime_repeats.csv) |
+| Mutation case study | [MDM2–p53](benchmarks/mdm2_p53/) · [Predictions](benchmarks/mdm2_p53/predictions.csv) |
 
-`scripts/freeze_models.py` repeats the Stage 7 inner search on the saved S1 feature matrix and writes `models/`. It expects the development feature tables and does not search a new grid. The committed weights are that fit. S2 labels are not used.
+Regenerate both charts from the included CSVs with `python scripts/generate_figures.py --readme`. This requires the `figures` extra and Chrome or Chromium.
+
+Run `python scripts/fetch_pdbs.py` to download and prepare the S2 structures from RCSB. The repository includes the trained models and benchmark tables. The original refitting, timing and benchmark scripts also expect development files outside this checkout.
+
+For PDB 1TO1, rounding a near-zero Voronoi contact changed the archived node count by one. The released extractor retains this contact, shifting the RAPID prediction by 0.011 kcal/mol. See the [reproduction note](benchmarks/pbee/reproduction_note.txt).
+
+</details>
+
+## References
+
+| Contribution | Publication |
+|:---|:---|
+| Residue contacts | [Vangone & Bonvin, *eLife* (2015)](https://doi.org/10.7554/eLife.07454) |
+| PRODIGY | [Xue et al., *Bioinformatics* (2016)](https://doi.org/10.1093/bioinformatics/btw514) |
+| FreeSASA | [Mitternacht, *F1000Research* (2016)](https://doi.org/10.12688/f1000research.7931.1) |
+| Voronota-LT | [Olechnovič & Grudinin, *Journal of Computational Chemistry* (2025)](https://doi.org/10.1002/jcc.70178) |
+| PBEE datasets and benchmark | [Chaves et al., *Journal of Chemical Information and Modeling* (2025)](https://doi.org/10.1021/acs.jcim.4c01641) |
+
+[Cite RAPID](CITATION.cff) · [MIT license](LICENSE) · [Report an issue](https://github.com/venzera/RAPID/issues)

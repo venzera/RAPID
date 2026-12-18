@@ -1,5 +1,0 @@
-method,pearson_r,rmse,origin,detail,label
-PBEE Super Learner,0.68,1.98,published,Figure 3. The manuscript text also reports Pearson 0.70.,PBEE-SL
-RAPID,0.6320002054894167,2.0344025719716825,this work,"Stage 7 CatBoost F9, frozen weights, 105 S2 complexes",RAPID
-RAPID-Lite,0.6187299006673238,2.0751957692278946,this work,"Stage 7 CatBoost F4, frozen weights, 105 S2 complexes",RAPID-Lite
-RAPID-ET,0.5807782754597809,2.149400290971149,this work,"Stage 7 Extra Trees F9 plus retained distance groups, 105 S2 complexes",RAPID-ET

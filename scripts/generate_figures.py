@@ -247,7 +247,7 @@ def scatter_panel(fig, frame, pred_col, name, row, col, letter_unused=None):
     rmse = float(np.sqrt(np.mean((p - y) ** 2)))
     fig.add_trace(go.Scatter(
         x=y, y=p, mode="markers",
-        marker=dict(size=8, color=COLOR[name], opacity=0.85, line=dict(width=0.4, color="#333")),
+        marker=dict(size=10, color=COLOR[name], opacity=0.85, line=dict(width=0.4, color="#333")),
         name=name, showlegend=False,
         hovertemplate="exp %{x:.2f}<br>pred %{y:.2f}<extra></extra>",
     ), row=row, col=col)
@@ -259,44 +259,94 @@ def scatter_panel(fig, frame, pred_col, name, row, col, letter_unused=None):
     fig.add_annotation(
         xref=f"x{col}" if col > 1 else "x", yref=f"y{col}" if col > 1 else "y",
         x=lo + 0.4, y=hi - 0.4, xanchor="left", yanchor="top", showarrow=False, align="left",
-        text=f"{name}<br>n = {len(frame)}<br>Pearson r = {r:.3f}<br>RMSE = {rmse:.2f} kcal/mol",
-        font=dict(size=13),
+        text=f"n = {len(frame)}<br>r = {r:.3f}<br>RMSE = {rmse:.2f} kcal/mol",
+        font=dict(size=17),
     )
 
 
 def figure2(results: pd.DataFrame, comparison: pd.DataFrame):
-    keep = ["PBEE Super Learner", "RAPID", "RAPID-Lite", "RAPID-ET"]
-    comparison = comparison[comparison.method.isin(keep)].copy()
-    comparison["method"] = pd.Categorical(comparison.method, keep, ordered=True)
-    comparison = comparison.sort_values("method")
-    comparison["label"] = comparison.method.astype(str).replace({"PBEE Super Learner": "PBEE-SL"})
-    fig = make_subplots(rows=1, cols=3, column_widths=[0.34, 0.34, 0.32], horizontal_spacing=0.10,
-                        subplot_titles=("RAPID on S2", "RAPID-Lite on S2", "S2 versus PBEE-SL"))
+    order = ["PBEE Super Learner", "RAPID", "RAPID-Lite", "RAPID-ET", "PRODIGY"]
+    comparison = comparison.set_index("method").loc[order].reset_index()
+    comparison["label"] = comparison.method.replace({"PBEE Super Learner": "PBEE-SL"})
+    fig = make_subplots(rows=1, cols=3, column_widths=[0.31, 0.31, 0.38],
+                        horizontal_spacing=0.11)
     scatter_panel(fig, results, "RAPID", "RAPID", 1, 1)
     scatter_panel(fig, results, "RAPID-Lite", "RAPID-Lite", 1, 2)
-    color_map = {
-        "PBEE Super Learner": COLOR["PBEE"],
-        "RAPID": COLOR["RAPID"],
-        "RAPID-Lite": COLOR["RAPID-Lite"],
-        "RAPID-ET": COLOR["RAPID-ET"],
-    }
-    colors = [color_map[m] for m in comparison.method]
+    colors = [COLOR["PBEE" if m == "PBEE Super Learner" else m] for m in comparison.method]
     fig.add_trace(go.Bar(
         y=comparison.label, x=comparison.pearson_r, orientation="h",
-        marker_color=colors, showlegend=False,
+        marker_color=colors, showlegend=False, width=0.54,
         hovertemplate="%{y}<br>r = %{x:.3f}<extra></extra>",
     ), row=1, col=3)
     for rec in comparison.itertuples(index=False):
-        fig.add_annotation(x=0.78, y=rec.label, text=f"{rec.rmse:.2f}", showarrow=False, xanchor="left", xref="x3", yref="y3", font=dict(size=13))
-    fig.update_xaxes(title_text="Pearson r. Labels are RMSE (kcal/mol).", range=[0, 1.15], row=1, col=3)
-    fig.update_yaxes(title_text="", autorange="reversed", row=1, col=3)
-    base_layout(fig, 1500, 560)
-    fig.update_layout(margin=dict(l=90, r=40, t=70, b=60))
-    for col, letter in ((1, "A"), (2, "B"), (3, "C")):
-        panel_letter(fig, f"x{col} domain" if col > 1 else "x domain", f"y{col} domain" if col > 1 else "y domain", letter)
-    save(fig, "figure2_accuracy")
-    results.to_csv(DATA / "figure2_s2_predictions.csv", index=False)
-    comparison.to_csv(DATA / "figure2_comparison.csv", index=False)
+        digits = 2 if rec.origin == "published" else 3
+        for x, text, anchor in [(rec.pearson_r+0.01, f"{rec.pearson_r:.{digits}f}", "left"),
+                                 (0.945, f"<b>{rec.rmse:.2f}</b>", "center")]:
+            fig.add_annotation(x=x, y=rec.label, text=text, showarrow=False,
+                               xanchor=anchor, xref="x3", yref="y3", font=dict(size=19))
+    base_layout(fig, 1500, 540)
+    fig.update_layout(margin=dict(l=88, r=20, t=86, b=78), font=dict(size=18))
+    fig.update_xaxes(title_font_size=19, tickfont_size=17)
+    fig.update_yaxes(title_font_size=19, tickfont_size=17)
+    fig.update_xaxes(title_text="Pearson r", range=[0, 1.07], tickvals=[0, 0.2, 0.4, 0.6, 0.8],
+                     showgrid=False, showline=False, row=1, col=3)
+    fig.update_yaxes(autorange="reversed", showgrid=False, showline=False, ticks="",
+                     tickfont_size=19, row=1, col=3)
+    fig.add_vline(x=0.83, line_color="#ccd6df", line_width=1, row=1, col=3)
+    for col, title in enumerate(["A   RAPID", "B   RAPID-Lite", "C   S2 comparison"], 1):
+        fig.add_annotation(x=0, y=1.105, xref=("x" if col == 1 else f"x{col}")+" domain",
+                           yref="paper", text=f"<b>{title}</b>", showarrow=False,
+                           xanchor="left", yanchor="middle", font=dict(size=23))
+    fig.add_annotation(x=0.945, y=1.095, xref="x3", yref="paper",
+                       text="<b>RMSE</b><br>kcal/mol", font=dict(size=17), yanchor="middle",
+                       xanchor="center", showarrow=False)
+    return fig, comparison
+
+
+def runtime_comparison(runtime: pd.DataFrame):
+    """Separate whole-process and warm timings from the same five complexes."""
+    fig = make_subplots(rows=1, cols=2, horizontal_spacing=0.13)
+    for model, symbol in (("PBEE", "diamond"), ("RAPID", "circle"), ("RAPID-Lite", "square")):
+        sub = runtime[runtime.model == ("RAPID" if model == "PBEE" else model)].sort_values("n_heavy_atoms")
+        for col in ([1] if model == "PBEE" else [1, 2]):
+            field = "pbee_wall_median_s" if model == "PBEE" else (
+                "cold_start_seconds" if col == 1 else "total_seconds_median")
+            fig.add_trace(go.Scatter(
+                x=sub.n_heavy_atoms, y=sub[field], text=sub.pdb_id,
+                mode="markers+lines", name=model, legendgroup=model, showlegend=col == 1,
+                marker=dict(size=13, symbol=symbol, color=COLOR[model]),
+                line=dict(color=COLOR[model], width=3),
+                hovertemplate="%{text}<br>%{x} heavy atoms<br>%{y:.4g} s<extra></extra>",
+            ), row=1, col=col)
+    base_layout(fig, 1500, 510)
+    fig.update_layout(margin=dict(l=95, r=42, t=103, b=82), font=dict(size=18),
+                      legend=dict(orientation="h", x=0.5, y=1.31, xanchor="center",
+                                  yanchor="middle", font=dict(size=20)))
+    fig.update_xaxes(title_text="Heavy atoms", range=[380, 7000], tickvals=[752,1343,2295,3559,6605],
+                     tickfont_size=17, title_font_size=20)
+    for col, title, ticks, limits in [
+        (1, "A   Fresh process", [1, 3, 10, 30, 100, 300], [0, 2.8]),
+        (2, "B   Warm scoring", [0.03, 0.05, 0.1, 0.2, 0.4], [-1.62, -0.3]),
+    ]:
+        fig.update_yaxes(type="log", title_text="Wall time (s)", tickvals=ticks,
+                         ticktext=[str(v) for v in ticks], range=limits,
+                         tickfont_size=18, title_font_size=20, row=1, col=col)
+        fig.add_annotation(x=0, y=1.095, xref="x domain" if col == 1 else "x2 domain",
+                           yref="paper", text=f"<b>{title}</b>", showarrow=False,
+                           xanchor="left", yanchor="middle", font=dict(size=23))
+    return fig
+
+
+def readme_figures():
+    """Generate the two README images directly from the released CSVs."""
+    bench = ROOT / "benchmarks"
+    assets = ROOT / "assets"
+    assets.mkdir(exist_ok=True)
+    accuracy, _ = figure2(pd.read_csv(bench / "pbee/results.csv"),
+                          pd.read_csv(bench / "pbee/published_comparison.csv"))
+    timing = runtime_comparison(pd.read_csv(bench / "runtime/runtime_summary.csv"))
+    for name, fig in [("accuracy", accuracy), ("runtime", timing)]:
+        fig.write_image(assets / f"{name}.png", scale=2)
 
 
 def figure3(runtime: pd.DataFrame):
@@ -412,7 +462,10 @@ def main():
     figure1(nodes, edges)
     results = pd.read_csv(ROOT / "benchmarks" / "pbee" / "results.csv")
     comparison = pd.read_csv(ROOT / "paper" / "tables" / "pbee_s2_comparison.csv")
-    figure2(results, comparison)
+    accuracy, selected = figure2(results, comparison)
+    save(accuracy, "figure2_accuracy")
+    results.to_csv(DATA / "figure2_s2_predictions.csv", index=False)
+    selected.to_csv(DATA / "figure2_comparison.csv", index=False)
     runtime = pd.read_csv(ROOT / "benchmarks" / "runtime" / "runtime_summary.csv")
     pbee_rows = []
     for pdb, sub in runtime.groupby("pdb_id"):
@@ -439,4 +492,11 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    import argparse
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--readme", action="store_true", help="Render only the two README charts.")
+    if parser.parse_args().readme:
+        readme_figures()
+    else:
+        main()
