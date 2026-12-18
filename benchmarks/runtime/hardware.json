@@ -1,0 +1,25 @@
+{
+  "hardware_software": {
+    "python": "3.10.22",
+    "platform": "macOS-27.2.1-arm64-arm-64bit",
+    "processor": "Apple M3 Pro",
+    "os_version": "27.2.1",
+    "machine": "arm64",
+    "logical_cpus": 11,
+    "physical_cpus": 11,
+    "memory_gb": 18.0,
+    "threads": 1,
+    "warm_repeats": 10,
+    "warmup_discarded": 1,
+    "numpy": "2.2.6",
+    "pandas": "2.3.3",
+    "biotite": "1.2.0",
+    "catboost": "1.2.10",
+    "scikit-learn": "1.7.2",
+    "voronotalt": "1.1.479",
+    "freesasa": "2.2.1",
+    "biopython": "1.85",
+    "prodigy_prot": "2.5.1"
+  },
+  "note": "PBEE times are the completed one-thread runs in results/runtime_benchmark/pbee_timings.csv. parent_wall_s is the fresh-command wall clock and includes interpreter startup, PyRosetta initialization, structure preparation, side-chain and all-atom minimization, Rosetta descriptors, and super-learner inference. Replicates 2 and 3 of 2AK4 ran at the same time; their walls are slower than the uncontended first replicate. The median uses all three replicates. RAPID warm times are ten in-process repeats after one discarded warmup, on the prepared PDB already on disk. Cold-start is one fresh Python process and is not the speedup denominator. RAPID-Lite does not build a Voronoi tessellation. No PBEE process was started by this script."
+}

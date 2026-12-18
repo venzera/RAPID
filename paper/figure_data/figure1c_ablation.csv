@@ -1,0 +1,8 @@
+group,s1_pearson,baseline_pearson,delta_pearson,retained,model,baseline,source
+Distance bins,0.568713795800274,0.5289879350654917,0.03972586073478235,True,Extra trees,F9,"Stage 7 feature_group_ablation.csv, pooled S1"
+Smooth weights,0.5629255218672061,0.5289879350654917,0.03393758680171444,True,Extra trees,F9,"Stage 7 feature_group_ablation.csv, pooled S1"
+Steric overlap,0.5236468488544873,0.5289879350654917,-0.0053410862110043755,False,Extra trees,F9,"Stage 7 feature_group_ablation.csv, pooled S1"
+Hydrogen-bond geometry,0.5340695517304844,0.5289879350654917,0.0050816166649927386,False,Extra trees,F9,"Stage 7 feature_group_ablation.csv, pooled S1"
+Aromatic geometry,0.5768642328253824,0.5289879350654917,0.04787629775989066,True,Extra trees,F9,"Stage 7 feature_group_ablation.csv, pooled S1"
+Polar contact,0.5428399491984204,0.5289879350654917,0.013852014132928692,True,Extra trees,F9,"Stage 7 feature_group_ablation.csv, pooled S1"
+Gap geometry,0.539862648785473,0.5289879350654917,0.010874713719981277,True,Extra trees,F9,"Stage 7 feature_group_ablation.csv, pooled S1"

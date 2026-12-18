@@ -1,0 +1,14 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.egg-info/
+.venv/
+dist/
+build/
+.DS_Store
+benchmarks/mdm2_p53/mutants/
+benchmarks/pbee/S2_manifest.csv
+data/raw/
+data/prepared/
+*.pdb
+!benchmarks/mdm2_p53/1YCR_Repair.pdb

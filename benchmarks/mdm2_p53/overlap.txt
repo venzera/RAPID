@@ -1,0 +1,2 @@
+1YCR membership in previously used affinity tables: PBEE S1: absent; PBEE S2: absent; PRODIGY table: absent; Stage 5 feature table: absent
+The mutation set was not used to train, select, or calibrate RAPID. It is an exploratory transfer calculation. S2 affinities were examined while the absolute-affinity models were developed, so S2 is not described as an untouched external test.

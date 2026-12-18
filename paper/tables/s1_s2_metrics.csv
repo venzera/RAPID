@@ -1,0 +1,5 @@
+model,s1_cv_pearson,s1_cv_rmse,s2_pearson,s2_rmse,s1_source,s2_source
+RAPID,0.550620743997448,2.2649992302545576,0.6320002054894167,2.0344025719716825,Stage 7 pooled out-of-fold predictions on the Stage 5 shuffled 10-fold split,Stage 7 models refit on all 427 S1 complexes and applied to 105 S2 complexes
+RAPID-Lite,0.5413014083938559,2.2839986022569656,0.6187299006673238,2.0751957692278946,Stage 7 pooled out-of-fold predictions on the Stage 5 shuffled 10-fold split,Stage 7 models refit on all 427 S1 complexes and applied to 105 S2 complexes
+RAPID-ET,0.5951681995171465,2.185241263945461,0.5807782754597809,2.149400290971149,Stage 7 pooled out-of-fold predictions on the Stage 5 shuffled 10-fold split,Stage 7 models refit on all 427 S1 complexes and applied to 105 S2 complexes
+No SASA/no Voronoi ET,0.5191518541960708,2.3195481246605962,0.515882139878524,2.2631637566617693,Stage 7 pooled out-of-fold predictions on the Stage 5 shuffled 10-fold split,Stage 7 models refit on all 427 S1 complexes and applied to 105 S2 complexes

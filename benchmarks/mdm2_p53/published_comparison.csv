@@ -1,0 +1,10 @@
+method,pearson_r,kendall_tau,rmse,mae,n,source,source_detail
+DDMut-PPI,0.368,0.269,0.639,,26,published,"DDMut-PPI Supplementary Table S4, transcribed; not recomputed from coordinates"
+mCSM-PPI2,0.353,0.231,0.592,,26,published,"DDMut-PPI Supplementary Table S4, transcribed; not recomputed from coordinates"
+mCSM-PPI,0.225,0.173,0.826,,26,published,"DDMut-PPI Supplementary Table S4, transcribed; not recomputed from coordinates"
+BeAtMuSiC,-0.226,-0.139,0.913,,26,published,"DDMut-PPI Supplementary Table S4, transcribed; not recomputed from coordinates"
+BindProfX,0.361,0.244,1.086,,26,published,"DDMut-PPI Supplementary Table S4, transcribed; not recomputed from coordinates"
+FoldX,-0.14,-0.062,0.903,,26,published,"DDMut-PPI Supplementary Table S4, transcribed; not recomputed from coordinates"
+iSEE,0.238,0.176,0.805,,26,published,"DDMut-PPI Supplementary Table S4, transcribed; not recomputed from coordinates"
+RAPID,-0.41457738784184545,-0.2720250544364991,0.873596468571328,0.7007149950814188,26,this work,Difference of frozen absolute-affinity predictions on FoldX structures; not fitted to these ΔΔG values
+RAPID-Lite,0.08603995390439435,0.025241114756486095,0.763685580623997,0.6042115159070165,26,this work,Difference of frozen absolute-affinity predictions on FoldX structures; not fitted to these ΔΔG values

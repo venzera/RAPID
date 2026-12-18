@@ -1,0 +1,5 @@
+model,pearson_r,rmse,n,subset,source
+RAPID,0.6307401962131872,2.018652927672939,99,S2 excluding six complexes with an exact PRODIGY-table overlap,Stage 7 saved evaluation; not a new experiment
+RAPID-Lite,0.6114030902459459,2.068761221367282,99,S2 excluding six complexes with an exact PRODIGY-table overlap,Stage 7 saved evaluation; not a new experiment
+RAPID-ET,0.580170436557649,2.1277259375763156,99,S2 excluding six complexes with an exact PRODIGY-table overlap,Stage 7 saved evaluation; not a new experiment
+No SASA/no Voronoi ET,0.5143184227098317,2.23957810989714,99,S2 excluding six complexes with an exact PRODIGY-table overlap,Stage 7 saved evaluation; not a new experiment

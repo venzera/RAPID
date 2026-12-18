@@ -1,0 +1,10 @@
+cff-version: 1.2.0
+title: "RAPID: residue- and atom-level interfacial descriptors for protein-protein binding affinity"
+message: "If you use RAPID, please cite this repository."
+type: software
+authors:
+  - alias: venzera
+repository-code: "https://github.com/venzera/RAPID"
+license: MIT
+version: 1.0.0
+date-released: 2026-12-18

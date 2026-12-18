@@ -1,0 +1,3 @@
+model,subset,n,pearson_r,kendall_tau_b,rmse,mae,censored_n,censored_predictions_reaching_2,source
+RAPID,26 quantitative mutations,26,-0.41457738784184545,-0.2720250544364991,0.873596468571328,0.7007149950814188,7,0,this work
+RAPID-Lite,26 quantitative mutations,26,0.08603995390439435,0.025241114756486095,0.763685580623997,0.6042115159070165,7,0,this work

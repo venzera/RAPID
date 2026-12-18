@@ -1,0 +1,34 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "rapid-ppi"
+version = "1.0.0"
+description = "RAPID models for protein-protein binding affinity from interfacial structure."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "venzera" }]
+dependencies = [
+    "numpy",
+    "pandas",
+    "scipy",
+    "scikit-learn",
+    "catboost",
+    "joblib",
+    "biotite",
+    "biopython",
+    "freesasa",
+    "prodigy-prot",
+]
+
+[project.optional-dependencies]
+full = ["voronotalt"]
+figures = ["plotly", "kaleido", "pypdf"]
+
+[project.scripts]
+rapid = "rapid.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
