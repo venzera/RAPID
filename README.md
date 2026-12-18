@@ -124,7 +124,7 @@ Check the `status` and `error` columns before using `delta_g_kcal_mol`. A missin
 
 ## Runtime
 
-[PBEE](https://github.com/chavesejf/PBEE) requires side-chain and all-atom energy minimization before scoring. RAPID scores the supplied coordinates directly.
+PBEE's main engine is based on Rosetta's MinMover, which causes that [PBEE](https://github.com/chavesejf/PBEE) requires side-chain and all-atom energy minimization before scoring. RAPID scores the supplied coordinates directly. FoldX wall time assessement comming soon, but you should first do RepairPDB to correctly score binding affinity which may take up to 10 minutes to prepare.
 
 ![Single-thread timings across five complexes. Fresh processes took 24–381 seconds for PBEE and 1.6–2.1 seconds for the two RAPID models. Warm median times were 39–365 ms for RAPID and 31–252 ms for RAPID-Lite.](assets/runtime.png)
 
